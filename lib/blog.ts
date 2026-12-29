@@ -33,7 +33,7 @@ export interface Post {
   heroImage: string | null;
 }
 
-export interface PostMeta extends Omit<Post, "contentHtml"> {}
+export type PostMeta = Omit<Post, "contentHtml">;
 
 /** GitHub-style heading slug, used for both the TOC links and the injected ids. */
 function slugify(text: string): string {
@@ -217,6 +217,7 @@ export async function getAllPosts(): Promise<PostMeta[]> {
     files.map(async (f) => {
       const post = await parseFile(f);
       const { contentHtml: _html, ...meta } = post;
+      void _html;
       return meta;
     })
   );
