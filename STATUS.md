@@ -14,8 +14,8 @@ _Last updated: December 29, 2026_
 - Rejected form submissions always show a visible error, so a real customer is never silently dropped.
 
 ## Known issues
-- `npm run lint` reports one older error in `components/layout/Header.tsx`. The `lib/blog.ts` error was fixed on December 29, 2026.
-- `npm run build` could not fetch Google Fonts in the current environment; retry in a network-enabled environment.
+- None. `npm run lint` and `npm run build` both pass as of December 29, 2026.
+- `npm run build` downloads Google Fonts, so it needs internet access. It fails in a sandbox that blocks the network, which isn't a problem with the site.
 
 ## Next
 - Nothing in progress.

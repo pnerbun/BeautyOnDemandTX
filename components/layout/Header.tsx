@@ -20,15 +20,18 @@ export default function Header() {
   const pathname = usePathname();
   const isHome = pathname === "/";
 
+  // Close the mobile menu when the page changes, including browser back/forward.
+  const [prevPathname, setPrevPathname] = useState(pathname);
+  if (pathname !== prevPathname) {
+    setPrevPathname(pathname);
+    setMenuOpen(false);
+  }
+
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 60);
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
-
-  useEffect(() => {
-    setMenuOpen(false);
-  }, [pathname]);
 
   const transparent = isHome && !scrolled && !menuOpen;
 
