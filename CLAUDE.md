@@ -35,7 +35,7 @@ Filenames must be `YYYY-MM-DD-slug.md` for dates to parse correctly. Files with 
 ### Email flow
 `lib/send-email.ts` sends two Resend emails on each contact form submission:
 1. **Inquiry email** → `CONTACT_EMAIL` env var (elizabethnerbun@gmail.com in production) — fatal if it fails
-2. **Confirmation email** → the submitter's address — fire-and-forget (failure is swallowed)
+2. **Confirmation email** → the submitter's address — sent inside `after()` in the route handler; failure is logged, not shown. Don't start it without awaiting or `after()`: Vercel can freeze the function once the response is sent, which silently drops the email
 
 Both send `from: "...@beautyondemandtx.com"`. The domain must be verified in Resend or sends will fail. During local development `CONTACT_EMAIL` can be set to the Resend account owner's email to bypass the domain restriction.
 

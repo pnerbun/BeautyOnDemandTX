@@ -1,6 +1,6 @@
-import { NextRequest, NextResponse } from "next/server";
+import { after, NextRequest, NextResponse } from "next/server";
 import { parseContactSubmission } from "@/lib/contact";
-import { sendContactEmail } from "@/lib/send-email";
+import { sendConfirmationEmail, sendInquiryEmail } from "@/lib/send-email";
 
 export async function POST(request: NextRequest) {
   let body: unknown;
@@ -17,8 +17,7 @@ export async function POST(request: NextRequest) {
   }
 
   try {
-    await sendContactEmail(result.data);
-    return NextResponse.json({ success: true });
+    await sendInquiryEmail(result.data);
   } catch (err) {
     console.error("Contact form error:", err);
     return NextResponse.json(
@@ -26,4 +25,14 @@ export async function POST(request: NextRequest) {
       { status: 500 }
     );
   }
+
+  after(async () => {
+    try {
+      await sendConfirmationEmail(result.data);
+    } catch (err) {
+      console.error("Confirmation email failed:", err);
+    }
+  });
+
+  return NextResponse.json({ success: true });
 }

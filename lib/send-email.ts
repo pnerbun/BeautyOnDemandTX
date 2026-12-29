@@ -1,25 +1,12 @@
 import { Resend } from "resend";
-import twilio from "twilio";
 import { escapeHtml, type ContactFormData } from "@/lib/contact";
 
 const resend = new Resend(process.env.RESEND_API_KEY);
 const TO_EMAIL = process.env.CONTACT_EMAIL ?? "elizabethnerbun@gmail.com";
 
-const {
-  TWILIO_ACCOUNT_SID,
-  TWILIO_API_KEY_SID,
-  TWILIO_API_KEY_SECRET,
-  TWILIO_FROM_NUMBER,
-  SMS_NOTIFY_TO,
-} = process.env;
-const twilioClient =
-  TWILIO_API_KEY_SID && TWILIO_API_KEY_SECRET && TWILIO_ACCOUNT_SID
-    ? twilio(TWILIO_API_KEY_SID, TWILIO_API_KEY_SECRET, {
-        accountSid: TWILIO_ACCOUNT_SID,
-      })
-    : null;
-
-export async function sendContactEmail(data: ContactFormData) {
+// Tells Elizabeth about the inquiry. Throws on failure so the visitor sees an
+// error instead of a false success.
+export async function sendInquiryEmail(data: ContactFormData) {
   const servicesText = data.services.length > 0 ? data.services.join(", ") : "Not specified";
   // Escaped copies for the HTML bodies only; the text bodies use raw values.
   const safe = {
@@ -79,22 +66,14 @@ ${data.message || "No message provided"}
   });
 
   if (error) throw new Error(error.message);
+}
 
-  // SMS notification via Twilio — fire-and-forget so a delivery failure never
-  // surfaces as a form error to the user.
-  if (twilioClient && TWILIO_FROM_NUMBER && SMS_NOTIFY_TO) {
-    twilioClient.messages
-      .create({
-        from: TWILIO_FROM_NUMBER,
-        to: SMS_NOTIFY_TO,
-        body: `New wedding inquiry: ${data.name} (${data.email}) — ${data.weddingDate || "date TBD"}, ${data.guestCount || "?"} ppl. Check email for details.`,
-      })
-      .catch((err) => console.error("Twilio SMS notification failed:", err));
-  }
+// Thanks the visitor. Run inside after() so the serverless function stays alive
+// until it finishes; failures are logged, never shown to the visitor.
+export async function sendConfirmationEmail(data: ContactFormData) {
+  const safeName = escapeHtml(data.name);
 
-  // Confirmation email to the submitter — swallow errors so a delivery failure
-  // doesn't surface as a form error to the user
-  resend.emails.send({
+  const { error } = await resend.emails.send({
     from: "Elizabeth at Beauty on Demand <hello@beautyondemandtx.com>",
     to: data.email,
     replyTo: TO_EMAIL,
@@ -114,7 +93,7 @@ elizabethnerbun@gmail.com
     html: `
 <div style="font-family: Georgia, serif; max-width: 600px; margin: 0 auto; color: #2C2C2C;">
   <div style="background: #F9F5F0; padding: 32px; border-top: 3px solid #C4714A;">
-    <h1 style="font-size: 22px; font-weight: 400; margin: 0 0 4px;">Thank you, ${safe.name}!</h1>
+    <h1 style="font-size: 22px; font-weight: 400; margin: 0 0 4px;">Thank you, ${safeName}!</h1>
     <p style="font-size: 13px; color: #888; margin: 0; font-family: Arial, sans-serif;">Beauty on Demand · Rockwall, TX</p>
   </div>
   <div style="padding: 32px; background: #fff; font-family: Arial, sans-serif; font-size: 14px; line-height: 1.7; color: #444;">
@@ -130,4 +109,6 @@ elizabethnerbun@gmail.com
 </div>
     `.trim(),
   });
+
+  if (error) throw new Error(error.message);
 }
