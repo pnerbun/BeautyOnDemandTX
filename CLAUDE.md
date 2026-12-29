@@ -39,6 +39,9 @@ Filenames must be `YYYY-MM-DD-slug.md` for dates to parse correctly. Files with 
 
 Both send `from: "...@beautyondemandtx.com"`. The domain must be verified in Resend or sends will fail. During local development `CONTACT_EMAIL` can be set to the Resend account owner's email to bypass the domain restriction.
 
+### Contact form spam checks
+`lib/contact.ts` is shared by the form and `/api/contact`: field options, limits, validation, and `escapeHtml`. The API rejects submissions that fill the hidden trap field or arrive under 3 seconds after the form loads (`elapsedMs`). Rejections show a visible error, never a fake success, so a real bride isn't silently dropped. Anything a visitor typed must go through `escapeHtml` before it goes into an email's HTML. When adding a service or party-size option, edit `lib/contact.ts` only.
+
 ### Gallery
 `app/gallery/page.tsx` reads all `.jpg`/`.jpeg` files from `public/gallery/` at request time using `fs.readdirSync`, then **`.sort()` alphabetically**. No image manifest — adding a photo to that folder is all that's needed.
 

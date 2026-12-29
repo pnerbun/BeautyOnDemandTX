@@ -1,15 +1,7 @@
 "use client";
 
-import { useState } from "react";
-
-const serviceOptions = [
-  "Bridal Hair",
-  "Bridal Makeup",
-  "Bridesmaid Hair",
-  "Bridesmaid Makeup",
-  "Trial Session",
-  "Engagement Shoot",
-];
+import { useEffect, useRef, useState } from "react";
+import { guestCountOptions, serviceOptions, TRAP_FIELD } from "@/lib/contact";
 
 type Status = "idle" | "loading" | "success" | "error";
 
@@ -17,6 +9,12 @@ export default function ContactForm() {
   const [status, setStatus] = useState<Status>("idle");
   const [errorMsg, setErrorMsg] = useState("");
   const [selectedServices, setSelectedServices] = useState<string[]>([]);
+
+  const shownAt = useRef<number | null>(null);
+
+  useEffect(() => {
+    shownAt.current = performance.now();
+  }, []);
 
   const toggleService = (s: string) =>
     setSelectedServices((prev) =>
@@ -37,6 +35,9 @@ export default function ContactForm() {
       guestCount: (form.elements.namedItem("guestCount") as HTMLSelectElement).value,
       services: selectedServices,
       message: (form.elements.namedItem("message") as HTMLTextAreaElement).value,
+      [TRAP_FIELD]: (form.elements.namedItem(TRAP_FIELD) as HTMLInputElement).value,
+      elapsedMs:
+        shownAt.current === null ? 0 : Math.round(performance.now() - shownAt.current),
     };
 
     try {
@@ -74,13 +75,21 @@ export default function ContactForm() {
 
   return (
     <form onSubmit={handleSubmit} className="flex flex-col gap-6">
+      {/* Spam trap: hidden from people and screen readers, filled in by simple bots */}
+      <div aria-hidden="true" className="absolute -left-[9999px] h-px w-px overflow-hidden">
+        <label>
+          Leave this field empty
+          <input name={TRAP_FIELD} type="text" tabIndex={-1} autoComplete="off" />
+        </label>
+      </div>
+
       {/* Name + Email */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div>
           <label className="font-sans text-xs tracking-widest uppercase text-charcoal/60 block mb-2">
             Name <span className="text-terracotta">*</span>
           </label>
-          <input name="name" type="text" required placeholder="Your name" className={inputCls} />
+          <input name="name" type="text" required maxLength={100} placeholder="Your name" className={inputCls} />
         </div>
         <div>
           <label className="font-sans text-xs tracking-widest uppercase text-charcoal/60 block mb-2">
@@ -102,7 +111,7 @@ export default function ContactForm() {
           <label className="font-sans text-xs tracking-widest uppercase text-charcoal/60 block mb-2">
             Venue / Location
           </label>
-          <input name="venue" type="text" placeholder="Venue name or city" className={inputCls} />
+          <input name="venue" type="text" maxLength={200} placeholder="Venue name or city" className={inputCls} />
         </div>
       </div>
 
@@ -113,10 +122,11 @@ export default function ContactForm() {
         </label>
         <select name="guestCount" className={inputCls}>
           <option value="">Select...</option>
-          <option value="1">Just the bride</option>
-          <option value="2-4">2–4 people</option>
-          <option value="5-8">5–8 people</option>
-          <option value="9+">9+ people</option>
+          {guestCountOptions.map(({ value, label }) => (
+            <option key={value} value={value}>
+              {label}
+            </option>
+          ))}
         </select>
       </div>
 
@@ -151,6 +161,7 @@ export default function ContactForm() {
         <textarea
           name="message"
           rows={5}
+          maxLength={5000}
           placeholder="Tell us about your wedding vision, any special requests, or questions you have..."
           className={`${inputCls} resize-none`}
         />

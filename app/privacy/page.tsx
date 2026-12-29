@@ -22,7 +22,7 @@ const sections = [
   },
   {
     heading: "Cookies & tracking",
-    body: "This site uses no advertising cookies or third-party analytics. It loads fonts from Google Fonts and some images from Pexels, which may receive standard request data (such as your IP address) when delivering those files.",
+    body: "This site uses no advertising cookies. It uses Vercel Web Analytics, which does not use cookies, to count visits and see which pages are viewed, along with general details such as the referring site, country, device type, and browser. The site also loads fonts from Google Fonts and some images from Pexels, which may receive standard request data (such as your IP address) when delivering those files.",
   },
 ];
 
@@ -39,7 +39,7 @@ export default function PrivacyPage() {
         </h1>
         <div className="w-12 h-px bg-dusty-rose mx-auto mb-6" />
         <p className="font-sans text-xs text-charcoal/50">
-          Last updated June 18, 2026
+          Last updated December 29, 2026
         </p>
       </section>
 

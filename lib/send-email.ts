@@ -1,5 +1,6 @@
 import { Resend } from "resend";
 import twilio from "twilio";
+import { escapeHtml, type ContactFormData } from "@/lib/contact";
 
 const resend = new Resend(process.env.RESEND_API_KEY);
 const TO_EMAIL = process.env.CONTACT_EMAIL ?? "elizabethnerbun@gmail.com";
@@ -18,18 +19,18 @@ const twilioClient =
       })
     : null;
 
-interface ContactFormData {
-  name: string;
-  email: string;
-  weddingDate: string;
-  venue: string;
-  guestCount: string;
-  services: string[];
-  message: string;
-}
-
 export async function sendContactEmail(data: ContactFormData) {
   const servicesText = data.services.length > 0 ? data.services.join(", ") : "Not specified";
+  // Escaped copies for the HTML bodies only; the text bodies use raw values.
+  const safe = {
+    name: escapeHtml(data.name),
+    email: escapeHtml(data.email),
+    weddingDate: escapeHtml(data.weddingDate),
+    venue: escapeHtml(data.venue),
+    guestCount: escapeHtml(data.guestCount),
+    services: escapeHtml(servicesText),
+    message: escapeHtml(data.message).replace(/\n/g, "<br>"),
+  };
 
   const { error } = await resend.emails.send({
     from: "Beauty on Demand <hello@beautyondemandtx.com>",
@@ -57,17 +58,17 @@ ${data.message || "No message provided"}
   </div>
   <div style="padding: 32px; background: #fff;">
     <table style="width: 100%; font-family: Arial, sans-serif; font-size: 14px; border-collapse: collapse;">
-      <tr><td style="padding: 8px 0; color: #888; width: 140px;">Name</td><td style="padding: 8px 0; font-weight: 500;">${data.name}</td></tr>
-      <tr><td style="padding: 8px 0; color: #888;">Email</td><td style="padding: 8px 0;"><a href="mailto:${data.email}" style="color: #C4714A;">${data.email}</a></td></tr>
-      <tr><td style="padding: 8px 0; color: #888;">Wedding Date</td><td style="padding: 8px 0;">${data.weddingDate || "Not provided"}</td></tr>
-      <tr><td style="padding: 8px 0; color: #888;">Venue / Location</td><td style="padding: 8px 0;">${data.venue || "Not provided"}</td></tr>
-      <tr><td style="padding: 8px 0; color: #888;">Number of People</td><td style="padding: 8px 0;">${data.guestCount || "Not provided"}</td></tr>
-      <tr><td style="padding: 8px 0; color: #888;">Services</td><td style="padding: 8px 0;">${servicesText}</td></tr>
+      <tr><td style="padding: 8px 0; color: #888; width: 140px;">Name</td><td style="padding: 8px 0; font-weight: 500;">${safe.name}</td></tr>
+      <tr><td style="padding: 8px 0; color: #888;">Email</td><td style="padding: 8px 0;"><a href="mailto:${safe.email}" style="color: #C4714A;">${safe.email}</a></td></tr>
+      <tr><td style="padding: 8px 0; color: #888;">Wedding Date</td><td style="padding: 8px 0;">${safe.weddingDate || "Not provided"}</td></tr>
+      <tr><td style="padding: 8px 0; color: #888;">Venue / Location</td><td style="padding: 8px 0;">${safe.venue || "Not provided"}</td></tr>
+      <tr><td style="padding: 8px 0; color: #888;">Number of People</td><td style="padding: 8px 0;">${safe.guestCount || "Not provided"}</td></tr>
+      <tr><td style="padding: 8px 0; color: #888;">Services</td><td style="padding: 8px 0;">${safe.services}</td></tr>
     </table>
-    ${data.message ? `
+    ${safe.message ? `
     <div style="margin-top: 24px; padding-top: 24px; border-top: 1px solid #eee;">
       <p style="font-size: 12px; color: #888; font-family: Arial, sans-serif; margin: 0 0 8px; text-transform: uppercase; letter-spacing: 1px;">Message</p>
-      <p style="font-family: Arial, sans-serif; font-size: 14px; line-height: 1.6; margin: 0;">${data.message}</p>
+      <p style="font-family: Arial, sans-serif; font-size: 14px; line-height: 1.6; margin: 0;">${safe.message}</p>
     </div>` : ""}
   </div>
   <div style="padding: 16px 32px; background: #F9F5F0; font-family: Arial, sans-serif; font-size: 12px; color: #aaa;">
@@ -113,7 +114,7 @@ elizabethnerbun@gmail.com
     html: `
 <div style="font-family: Georgia, serif; max-width: 600px; margin: 0 auto; color: #2C2C2C;">
   <div style="background: #F9F5F0; padding: 32px; border-top: 3px solid #C4714A;">
-    <h1 style="font-size: 22px; font-weight: 400; margin: 0 0 4px;">Thank you, ${data.name}!</h1>
+    <h1 style="font-size: 22px; font-weight: 400; margin: 0 0 4px;">Thank you, ${safe.name}!</h1>
     <p style="font-size: 13px; color: #888; margin: 0; font-family: Arial, sans-serif;">Beauty on Demand · Rockwall, TX</p>
   </div>
   <div style="padding: 32px; background: #fff; font-family: Arial, sans-serif; font-size: 14px; line-height: 1.7; color: #444;">

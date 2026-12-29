@@ -1,37 +1,23 @@
 import { NextRequest, NextResponse } from "next/server";
+import { parseContactSubmission } from "@/lib/contact";
 import { sendContactEmail } from "@/lib/send-email";
 
 export async function POST(request: NextRequest) {
+  let body: unknown;
   try {
-    const body = await request.json();
+    body = await request.json();
+  } catch {
+    return NextResponse.json({ error: "Invalid submission." }, { status: 400 });
+  }
 
-    const { name, email, weddingDate, venue, guestCount, services, message } = body;
+  const result = parseContactSubmission(body);
+  if (!result.ok) {
+    if (result.spam) console.warn("Contact form blocked:", result.spam);
+    return NextResponse.json({ error: result.error }, { status: 400 });
+  }
 
-    if (!name?.trim() || !email?.trim()) {
-      return NextResponse.json(
-        { error: "Name and email are required." },
-        { status: 400 }
-      );
-    }
-
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!emailRegex.test(email)) {
-      return NextResponse.json(
-        { error: "Please enter a valid email address." },
-        { status: 400 }
-      );
-    }
-
-    await sendContactEmail({
-      name: name.trim(),
-      email: email.trim(),
-      weddingDate: weddingDate?.trim() ?? "",
-      venue: venue?.trim() ?? "",
-      guestCount: guestCount ?? "",
-      services: Array.isArray(services) ? services : [],
-      message: message?.trim() ?? "",
-    });
-
+  try {
+    await sendContactEmail(result.data);
     return NextResponse.json({ success: true });
   } catch (err) {
     console.error("Contact form error:", err);
