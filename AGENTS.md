@@ -95,7 +95,7 @@ Pricing, travel-fee tiers, and the booking/cancellation policy on `app/services/
 Defined in `.env.local` (not committed):
 - `RESEND_API_KEY` — Resend API key
 - `CONTACT_EMAIL` — destination for contact form inquiries
-- `PEXELS_API_KEY` — used by the blog-generator agent, not by the Next.js app itself
+- `PEXELS_API_KEY` — used by the shared `blog-post-generator` skill, not by the Next.js app itself
 
 ### SEO
 - Page titles use keyword-first format: `"Wedding Hair & Makeup Rockwall TX | Beauty on Demand"`. The root layout sets a title `template` of `"%s | Beauty on Demand"`, so per-page `title` strings should omit the brand suffix.
